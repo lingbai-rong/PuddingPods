@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.xzakota.hyper.notification.focus.FocusNotification
@@ -17,6 +18,7 @@ import moe.chenxy.oppopods.BuildConfig
 import moe.chenxy.oppopods.R
 import moe.chenxy.oppopods.hook.Log
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.BatteryParams
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * HyperOS Focus Island sender.
@@ -34,9 +36,16 @@ object FocusIslandUtil {
     private const val CHANNEL_NAME = "PuddingPods Focus Island"
     private const val NOTIFICATION_ID = 10086
     private const val DISMISS_DELAY_MS = 4_000L
+    private const val THROTTLE_MS = 700L
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val dismissToken = AtomicLong(0L)
 
     @Volatile
     private var lastShownAt = 0L
+
+    @Volatile
+    private var lastDisconnectedShownAt = 0L
 
     fun showBatteryIsland(
         context: Context,
@@ -55,7 +64,7 @@ object FocusIslandUtil {
             // Avoid duplicate islands when both the connection event and notification refresh
             // deliver the same battery snapshot almost at the same time.
             val now = android.os.SystemClock.elapsedRealtime()
-            if (now - lastShownAt < 700L) return true
+            if (now - lastShownAt < THROTTLE_MS) return true
 
             val moduleContext = runCatching {
                 context.createPackageContext(BuildConfig.APPLICATION_ID, Context.CONTEXT_IGNORE_SECURITY)
@@ -76,15 +85,6 @@ object FocusIslandUtil {
             val rightText = if (rightConnected) "${batteryParams.right!!.battery}" else "-"
             val leftIcon = Icon.createWithBitmap(leftBitmap)
             val rightIcon = Icon.createWithBitmap(rightBitmap)
-
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    setSound(null, null)
-                    enableVibration(false)
-                    setAllowBubbles(true)
-                }
-            )
 
             val contentParts = mutableListOf<String>()
             if (leftConnected) contentParts.add("L: ${batteryParams.left!!.battery}%")
@@ -134,41 +134,153 @@ object FocusIslandUtil {
                 }
             } ?: return false
 
-            val popupIntent = PendingIntent.getActivity(
-                context,
-                35001,
-                Intent("chen.action.oppopods.show_pods_ui").apply {
-                    setClassName(BuildConfig.APPLICATION_ID, "moe.chenxy.oppopods.PopupActivity")
-                    putExtra("bluetoothaddress", address)
-                    setIdentifier("PuddingPodsFocus:$address")
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val shown = postIslandNotification(
+                context = context,
+                extras = extras,
+                title = "MOONDROP Pudding",
+                contentText = contentText,
+                ticker = "MOONDROP Pudding",
+                address = address,
             )
+            if (shown) lastShownAt = now
 
-            val notification = Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("MOONDROP Pudding")
-                .setContentText(contentText)
-                .setTicker("MOONDROP Pudding")
-                .setContentIntent(popupIntent)
-                .setOnlyAlertOnce(true)
-                .addExtras(extras)
-                .build()
-
-            nm.notify(NOTIFICATION_ID, notification)
-            lastShownAt = now
-            Handler(Looper.getMainLooper()).postDelayed({
-                runCatching { nm.cancel(NOTIFICATION_ID) }
-            }, DISMISS_DELAY_MS)
-
-            android.util.Log.d(TAG, "Focus Island shown L=$leftText R=$rightText package=${context.packageName}")
-            Log.d(TAG, "Focus Island shown: L=$leftText% R=$rightText%")
-            return true
+            android.util.Log.d(TAG, "Focus Island shown=$shown L=$leftText R=$rightText package=${context.packageName}")
+            Log.d(TAG, "Focus Island shown=$shown: L=$leftText% R=$rightText%")
+            return shown
         } catch (e: Throwable) {
             android.util.Log.e(TAG, "Failed to show Focus Island", e)
             Log.e(TAG, "Failed to show Focus Island", e)
             return false
         }
+    }
+
+    fun showDisconnectedIsland(
+        context: Context,
+        @Suppress("UNUSED_PARAMETER") prefs: SharedPreferences,
+        address: String,
+        deviceName: String,
+    ): Boolean {
+        try {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastDisconnectedShownAt < THROTTLE_MS) return true
+
+            val moduleContext = runCatching {
+                context.createPackageContext(BuildConfig.APPLICATION_ID, Context.CONTEXT_IGNORE_SECURITY)
+            }.getOrElse {
+                android.util.Log.e(TAG, "createPackageContext failed for ${BuildConfig.APPLICATION_ID}", it)
+                Log.e(TAG, "createPackageContext failed", it)
+                return false
+            }
+
+            val leftBitmap = BitmapFactory.decodeResource(moduleContext.resources, R.drawable.img_left)
+            if (leftBitmap == null) {
+                android.util.Log.e(TAG, "decode disconnected island icon failed")
+                return false
+            }
+            val leftIcon = Icon.createWithBitmap(leftBitmap)
+            val disconnectedText = moduleContext.getString(R.string.island_status_disconnected)
+            val displayName = deviceName.ifBlank { "MOONDROP Pudding" }
+
+            val extras = FocusNotification.buildV3 {
+                val picLeft = createPicture("key_pic_left", leftIcon)
+
+                enableFloat = true
+                ticker = disconnectedText
+                tickerPic = picLeft
+                isShowNotification = false
+
+                island {
+                    islandProperty = 1
+                    bigIslandArea {
+                        imageTextInfoLeft {
+                            type = 1
+                            picInfo {
+                                type = 1
+                                pic = picLeft
+                            }
+                        }
+                        imageTextInfoRight {
+                            type = 2
+                            textInfo {
+                                title = disconnectedText
+                                content = ""
+                            }
+                        }
+                    }
+                    shareData {
+                        title = displayName
+                        content = disconnectedText
+                        shareContent = disconnectedText
+                    }
+                }
+            } ?: return false
+
+            val shown = postIslandNotification(
+                context = context,
+                extras = extras,
+                title = displayName,
+                contentText = disconnectedText,
+                ticker = disconnectedText,
+                address = address,
+            )
+            if (shown) lastDisconnectedShownAt = now
+
+            android.util.Log.d(TAG, "Disconnected island shown=$shown address=$address package=${context.packageName}")
+            Log.d(TAG, "Disconnected island shown=$shown address=$address")
+            return shown
+        } catch (e: Throwable) {
+            android.util.Log.e(TAG, "Failed to show disconnected Focus Island", e)
+            Log.e(TAG, "Failed to show disconnected Focus Island", e)
+            return false
+        }
+    }
+
+    private fun postIslandNotification(
+        context: Context,
+        extras: Bundle,
+        title: String,
+        contentText: String,
+        ticker: String,
+        address: String,
+    ): Boolean {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(null, null)
+                enableVibration(false)
+                setAllowBubbles(true)
+            }
+        )
+
+        val popupIntent = PendingIntent.getActivity(
+            context,
+            35001,
+            Intent("chen.action.oppopods.show_pods_ui").apply {
+                setClassName(BuildConfig.APPLICATION_ID, "moe.chenxy.oppopods.PopupActivity")
+                putExtra("bluetoothaddress", address)
+                setIdentifier("PuddingPodsFocus:$address")
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = Notification.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(title)
+            .setContentText(contentText)
+            .setTicker(ticker)
+            .setContentIntent(popupIntent)
+            .setOnlyAlertOnce(true)
+            .addExtras(extras)
+            .build()
+
+        nm.notify(NOTIFICATION_ID, notification)
+        val token = dismissToken.incrementAndGet()
+        mainHandler.postDelayed({
+            if (dismissToken.get() == token) {
+                runCatching { nm.cancel(NOTIFICATION_ID) }
+            }
+        }, DISMISS_DELAY_MS)
+        return true
     }
 }

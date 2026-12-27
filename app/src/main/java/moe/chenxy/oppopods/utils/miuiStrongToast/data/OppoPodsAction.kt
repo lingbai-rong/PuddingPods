@@ -16,6 +16,7 @@ object OppoPodsAction {
     const val ACTION_GET_PODS_MAC = "chen.action.oppopods.get_pods_mac"
     const val ACTION_PODS_MAC_RECEIVED = "chen.action.oppopods.get_pods_mac"
     const val ACTION_REFRESH_STATUS = "chen.action.oppopods.refresh_status"
+    const val ACTION_SEND_DISCONNECTED_ISLAND = "chen.action.oppopods.send_disconnected_island"
     const val ACTION_TRANSPARENCY_VOCAL_ENHANCEMENT_SET = "chen.action.oppopods.transparency_vocal_enhancement_set"
     const val ACTION_PODS_TRANSPARENCY_VOCAL_ENHANCEMENT_CHANGED = "chen.action.oppopods.pods_transparency_vocal_enhancement_changed"
     const val ACTION_SPATIAL_AUDIO_SET = "chen.action.oppopods.spatial_audio_set"
