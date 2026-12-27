@@ -33,6 +33,10 @@ fun SettingsPage(
     onIslandModeChange: (Int) -> Unit = {},
     islandShowTimings: MutableState<Set<Int>> = mutableStateOf(emptySet()),
     onIslandShowTimingsChange: (Set<Int>) -> Unit = {},
+    connectionIslandEnabled: MutableState<Boolean> = mutableStateOf(true),
+    onConnectionIslandEnabledChange: (Boolean) -> Unit = {},
+    disconnectionIslandEnabled: MutableState<Boolean> = mutableStateOf(true),
+    onDisconnectionIslandEnabledChange: (Boolean) -> Unit = {},
     appLanguage: MutableState<Int> = mutableStateOf(AppLocale.DEFAULT),
     onAppLanguageChange: (Int) -> Unit = {},
     notificationClickAction: MutableState<Int> = mutableStateOf(ConfigManager.NOTIFICATION_CLICK_MODULE_POPUP),
@@ -69,7 +73,6 @@ fun SettingsPage(
         stringResource(R.string.island_mode_module),
     )
     val islandShowTimingOptions = listOf(
-        ConfigManager.ISLAND_SHOW_TIMING_CONNECTED to stringResource(R.string.island_show_timing_connected),
         ConfigManager.ISLAND_SHOW_TIMING_WEARING to stringResource(R.string.island_show_timing_wearing),
         ConfigManager.ISLAND_SHOW_TIMING_REMOVED to stringResource(R.string.island_show_timing_removed),
         ConfigManager.ISLAND_SHOW_TIMING_IN_CASE to stringResource(R.string.island_show_timing_in_case),
@@ -145,6 +148,18 @@ fun SettingsPage(
                     selectedIndex = islandModeValues.indexOf(islandMode.value).coerceAtLeast(0),
                     onSelectedIndexChange = { onIslandModeChange(islandModeValues[it]) }
                 )
+                if (islandMode.value != ConfigManager.ISLAND_MODE_NONE) {
+                    SwitchPreference(
+                        title = stringResource(R.string.island_show_connection),
+                        checked = connectionIslandEnabled.value,
+                        onCheckedChange = onConnectionIslandEnabledChange,
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.island_show_disconnection),
+                        checked = disconnectionIslandEnabled.value,
+                        onCheckedChange = onDisconnectionIslandEnabledChange,
+                    )
+                }
                 if (islandMode.value == ConfigManager.ISLAND_MODE_MODULE) {
                     OverlayDropdownPreference(
                         title = stringResource(R.string.island_show_timing),

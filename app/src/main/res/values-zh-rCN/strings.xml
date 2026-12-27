@@ -106,6 +106,9 @@
     <string name="island_show_timing_wearing">佩戴时</string>
     <string name="island_show_timing_removed">摘下时</string>
     <string name="island_show_timing_in_case">放回盒中时</string>
+    <string name="island_show_connection">连接时显示超级岛</string>
+    <string name="island_show_disconnection">断开时显示超级岛</string>
+    <string name="island_status_disconnected">已断开</string>
     <string name="notification_btn_disconnect">断开连接</string>
     <string name="restart_scope_title">重启作用域</string>
     <string name="restart_scope_summary">选择要通过 root 重启的作用域软件。</string>

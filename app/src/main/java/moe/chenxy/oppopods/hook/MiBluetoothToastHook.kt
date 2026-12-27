@@ -268,6 +268,12 @@ object MiBluetoothToastHook : HookContext() {
                         val shown = FocusIslandUtil.showBatteryIsland(receiverCtx, prefs, batteryParams, address)
                         android.util.Log.d("PuddingPods-Island", "Focus request handled shown=$shown address=$address")
                     }
+                    OppoPodsAction.ACTION_SEND_DISCONNECTED_ISLAND -> {
+                        val address = p1.getStringExtra("address").orEmpty()
+                        val deviceName = p1.getStringExtra("device_name").orEmpty()
+                        val shown = FocusIslandUtil.showDisconnectedIsland(receiverCtx, prefs, address, deviceName)
+                        android.util.Log.d("PuddingPods-Island", "Disconnect island handled shown=$shown address=$address name=$deviceName")
+                    }
                     "chen.action.oppopods.updatepodsnotification" -> {
                         val batteryParams = p1.getParcelableExtra("batteryParams", BatteryParams::class.java)
                             ?: return
@@ -317,6 +323,7 @@ object MiBluetoothToastHook : HookContext() {
                 addAction("chen.action.oppopods.sendstrongtoast")
                 addAction("chen.action.oppopods.updatepodsnotification")
                 addAction("chen.action.oppopods.cancelpodsnotification")
+                addAction(OppoPodsAction.ACTION_SEND_DISCONNECTED_ISLAND)
                 addAction(OppoPodsAction.ACTION_CYCLE_ANC)
                 addAction(OppoPodsAction.ACTION_PODS_ANC_CHANGED)
             }

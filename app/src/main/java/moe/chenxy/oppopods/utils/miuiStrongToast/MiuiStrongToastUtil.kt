@@ -18,6 +18,7 @@ import moe.chenxy.oppopods.utils.SystemApisUtils.isHyperOS
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.BatteryParams
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.IconParams
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.Left
+import moe.chenxy.oppopods.utils.miuiStrongToast.data.OppoPodsAction
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.Right
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.StringToastBean
 import moe.chenxy.oppopods.utils.miuiStrongToast.data.TextParams
@@ -108,6 +109,18 @@ object MiuiStrongToastUtil {
         intent.putExtra("batteryParams", batteryParams)
         intent.putExtra("address", device?.address.orEmpty())
         intent.`package` = "com.xiaomi.bluetooth"
+        context.sendBroadcast(intent)
+    }
+
+    fun showDisconnectedIslandByMiuiBt(
+        context: Context,
+        device: BluetoothDevice,
+    ) {
+        val intent = Intent(OppoPodsAction.ACTION_SEND_DISCONNECTED_ISLAND)
+        intent.putExtra("address", device.address.orEmpty())
+        intent.putExtra("device_name", device.name.orEmpty())
+        intent.`package` = "com.xiaomi.bluetooth"
+        intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         context.sendBroadcast(intent)
     }
 

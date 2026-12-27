@@ -16,7 +16,7 @@
 
 An Xposed module that provides system-level control for **MOONDROP PUDDING / MD-TWS-056** earphones on Xiaomi HyperOS devices.
 
-Current version: **3.47**  
+Current version: **3.48**  
 Application ID: `rongyi.puddingpods`
 
 ### Earphone Features
@@ -30,6 +30,7 @@ Application ID: `rongyi.puddingpods`
 ### HyperOS Integration
 
 - **Hyper Island / Focus Island** — Uses HyperOS Focus Notification to show earphone status and opens the earphone control popup when tapped.
+- **Connect/disconnect Super Island** — Shows a Super Island on earphone connection and disconnection, with separate switches in Settings (added in 3.48).
 - **Fusion Device Center** — Supports the HyperOS Device Center earphone card entry.
 - **Settings Integration** — Integrates with the HyperOS advanced headset page and system Bluetooth device settings.
 - **Model Compatibility** — Uses the internal compatibility Device ID `01010607`; no user-facing spoofed-model setting is required.

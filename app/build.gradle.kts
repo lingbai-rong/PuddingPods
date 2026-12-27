@@ -22,8 +22,8 @@ android {
         applicationId = "rongyi.puddingpods"
         minSdk = 35
         targetSdk = 36
-        versionCode = 347
-        versionName = "3.47"
+        versionCode = 348
+        versionName = "3.48"
         buildConfigField("long", "BUILD_TIMESTAMP", System.currentTimeMillis().toString())
     }
 

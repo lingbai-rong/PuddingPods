@@ -418,9 +418,16 @@ object RfcommController {
             sendExternalPodsStatusBroadcast(OppoPodsAction.ACTION_PODS_CONNECTED) {
                 putExtra("device_name", mDevice.name ?: cachedDeviceName)
             }
-            // HyperOriG emits a Focus Island once for every real connection instead of
-            // depending on a hidden/legacy island preference. Keep that behaviour for PUDDING.
-            MiuiStrongToastUtil.showPodsBatteryToastByMiuiBt(mContext!!, batteryParams, mDevice)
+            // Emit the Focus Island once for every real connection. Respect the explicit
+            // connection-event switch and the disabled Super Island mode.
+            val showConnectionIsland = ConfigManager.islandMode() != ConfigManager.ISLAND_MODE_NONE &&
+                    ConfigManager.connectionIslandEnabled()
+            if (showConnectionIsland) {
+                MiuiStrongToastUtil.showPodsBatteryToastByMiuiBt(mContext!!, batteryParams, mDevice)
+                Log.i(TAG, "connection island requested")
+            } else {
+                Log.i(TAG, "connection island skipped mode=${ConfigManager.islandMode()} enabled=${ConfigManager.connectionIslandEnabled()}")
+            }
             mShowedConnectedToast = true
         }
         MiuiStrongToastUtil.showPodsNotificationByMiuiBt(mContext!!, batteryParams, mDevice)
@@ -480,6 +487,7 @@ object RfcommController {
         // fresh PUDDING connection. The official app polls GAIA battery repeatedly and
         // receives LEFT(1), RIGHT(2) and CASE(3) independently.
         currentBatteryParams = BatteryParams()
+        mShowedConnectedToast = false
         lastKnownLeftBattery = 0
         lastKnownRightBattery = 0
         lastKnownCaseBattery = 0
@@ -636,7 +644,6 @@ object RfcommController {
                 sendExternalPodsStatusBroadcast(OppoPodsAction.ACTION_PODS_CONNECTED) {
                     putExtra("device_name", mDevice.name ?: cachedDeviceName)
                 }
-                mShowedConnectedToast = true
             } catch (e: IOException) {
                 Log.e(TAG, "RFCOMM connect failed", e)
                 changeUIConnectionState("error")
@@ -818,6 +825,7 @@ object RfcommController {
     }
 
     fun disconnectedPod(context: Context, device: BluetoothDevice) {
+        val hadActiveConnection = isConnected
         isConnected = false
         connectionJob?.cancel()
         reconnectJob?.cancel()
@@ -829,6 +837,18 @@ object RfcommController {
 
         mContext?.let {
             stopRoutesScan()
+            if (hadActiveConnection) {
+                val showDisconnectionIsland = ConfigManager.islandMode() != ConfigManager.ISLAND_MODE_NONE &&
+                        ConfigManager.disconnectionIslandEnabled()
+                if (showDisconnectionIsland) {
+                    MiuiStrongToastUtil.showDisconnectedIslandByMiuiBt(context, device)
+                    Log.i(TAG, "disconnection island requested")
+                } else {
+                    Log.i(TAG, "disconnection island skipped mode=${ConfigManager.islandMode()} enabled=${ConfigManager.disconnectionIslandEnabled()}")
+                }
+            } else {
+                Log.d(TAG, "disconnection island skipped: no active connection")
+            }
             cancelPodsNotificationByMiuiBt(context, device)
             sendAppStatusBroadcast(OppoPodsAction.ACTION_PODS_DISCONNECTED) {
                 putExtra("address", device.address)

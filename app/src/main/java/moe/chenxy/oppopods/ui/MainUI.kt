@@ -148,6 +148,8 @@ fun MainUI(
     val fakeDeviceId = remember { mutableStateOf(appConfig.fakeDeviceId) }
     val islandMode = remember { mutableStateOf(appConfig.islandMode) }
     val islandShowTimings = remember { mutableStateOf(appConfig.islandShowTimings) }
+    val connectionIslandEnabled = remember { mutableStateOf(appConfig.connectionIslandEnabled) }
+    val disconnectionIslandEnabled = remember { mutableStateOf(appConfig.disconnectionIslandEnabled) }
     val spatialAudioMode = remember { mutableStateOf(prefs.getInt("spatial_audio_mode", ConfigManager.SPATIAL_AUDIO_OFF)) }
     val eqPreset = remember { mutableStateOf(-1) }
     val earphonePrefs = remember { mutableStateOf(PodImagePrefs.load(prefs)) }
@@ -677,6 +679,20 @@ fun MainUI(
                     islandShowTimings.value = it
                     ConfigManager.updateIslandShowTimings(prefs, xposedService, it)
                     broadcastConfigChanged(context, "com.android.bluetooth")
+                },
+                connectionIslandEnabled = connectionIslandEnabled,
+                onConnectionIslandEnabledChange = {
+                    connectionIslandEnabled.value = it
+                    ConfigManager.updateConnectionIslandEnabled(prefs, xposedService, it)
+                    broadcastConfigChanged(context, "com.android.bluetooth")
+                    broadcastConfigChanged(context, "com.xiaomi.bluetooth")
+                },
+                disconnectionIslandEnabled = disconnectionIslandEnabled,
+                onDisconnectionIslandEnabledChange = {
+                    disconnectionIslandEnabled.value = it
+                    ConfigManager.updateDisconnectionIslandEnabled(prefs, xposedService, it)
+                    broadcastConfigChanged(context, "com.android.bluetooth")
+                    broadcastConfigChanged(context, "com.xiaomi.bluetooth")
                 },
                 appLanguage = appLanguage,
                 onAppLanguageChange = {

@@ -12,6 +12,8 @@ data class AppConfig(
     val logLevel: Int = ConfigManager.LOG_LEVEL_BASIC,
     val islandMode: Int = ConfigManager.ISLAND_MODE_OFFICIAL,
     val islandShowTimings: Set<Int> = emptySet(),
+    val connectionIslandEnabled: Boolean = true,
+    val disconnectionIslandEnabled: Boolean = true,
     val notificationClickAction: Int = ConfigManager.NOTIFICATION_CLICK_MODULE_POPUP,
     val moreClickAction: Int = ConfigManager.MORE_CLICK_MODULE,
     val adaptiveCapabilityOverride: Int = ConfigManager.CAPABILITY_OVERRIDE_AUTO,
@@ -92,6 +94,10 @@ object ConfigManager {
 
     fun islandShowTimings(): Set<Int> = current().islandShowTimings.normalizedIslandShowTimings()
 
+    fun connectionIslandEnabled(): Boolean = current().connectionIslandEnabled
+
+    fun disconnectionIslandEnabled(): Boolean = current().disconnectionIslandEnabled
+
     fun notificationClickAction(): Int = current().notificationClickAction.coerceIn(NOTIFICATION_CLICK_MODULE_POPUP, NOTIFICATION_CLICK_HEYTAP)
 
     fun moreClickAction(): Int = current().moreClickAction.coerceIn(MORE_CLICK_HEYTAP, MORE_CLICK_MODULE)
@@ -128,6 +134,16 @@ object ConfigManager {
 
     fun updateIslandShowTimings(prefs: SharedPreferences, service: XposedService?, timings: Set<Int>) {
         val config = current().copy(islandShowTimings = timings.normalizedIslandShowTimings())
+        save(prefs, service, config)
+    }
+
+    fun updateConnectionIslandEnabled(prefs: SharedPreferences, service: XposedService?, enabled: Boolean) {
+        val config = current().copy(connectionIslandEnabled = enabled)
+        save(prefs, service, config)
+    }
+
+    fun updateDisconnectionIslandEnabled(prefs: SharedPreferences, service: XposedService?, enabled: Boolean) {
+        val config = current().copy(disconnectionIslandEnabled = enabled)
         save(prefs, service, config)
     }
 
@@ -294,6 +310,12 @@ object ConfigManager {
             }
             if (oldConfig.islandShowTimings != newConfig.islandShowTimings) {
                 add("islandShowTimings=${oldConfig.islandShowTimings}->${newConfig.islandShowTimings}")
+            }
+            if (oldConfig.connectionIslandEnabled != newConfig.connectionIslandEnabled) {
+                add("connectionIslandEnabled=${oldConfig.connectionIslandEnabled}->${newConfig.connectionIslandEnabled}")
+            }
+            if (oldConfig.disconnectionIslandEnabled != newConfig.disconnectionIslandEnabled) {
+                add("disconnectionIslandEnabled=${oldConfig.disconnectionIslandEnabled}->${newConfig.disconnectionIslandEnabled}")
             }
             if (oldConfig.notificationClickAction != newConfig.notificationClickAction) {
                 add("notificationClickAction=${oldConfig.notificationClickAction}->${newConfig.notificationClickAction}")
